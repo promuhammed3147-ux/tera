@@ -27,6 +27,25 @@ jobs:
           s, n = pat.subn(r"\1", s)
           print("Aura yama sayisi:", n)
           p.write_text(s, encoding="utf-8")
+
+          p = pathlib.Path("src/main/java/jako/utility/ViewModel.java")
+          s = p.read_text(encoding="utf-8")
+          new = """public static void lock(class_746 player) {
+              if (ViewModel.lockDepth == 0) {
+                  boolean auraLocked = ModuleManager.aura != null && ModuleManager.aura.isEnabled() && Aura.target != null;
+                  ViewModel.wasDecoupledOnLock = auraLocked;
+                  if (auraLocked) {
+                      ViewModel.captureOriginal(player);
+                      ViewModel.applyHardLock(player);
+                  }
+                  ViewModel.applySmoothedRender(player);
+              }
+              ++ViewModel.lockDepth;
+          }"""
+          pat = re.compile(r"public static void lock\(class_746 player\) \{.*?\+\+ViewModel\.lockDepth;\s*\}", re.S)
+          s, n = pat.subn(lambda m: new, s)
+          print("ViewModel yama sayisi:", n)
+          p.write_text(s, encoding="utf-8")
           EOF
       - uses: actions/setup-java@v4
         with:
