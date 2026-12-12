@@ -54,6 +54,72 @@ jobs:
           print("Bind yama sayisi:", n)
           p.write_text(s, encoding="utf-8")
           EOF
+      - name: Intermediary eslemesi hazirla
+        run: |
+          curl -fsSL -o intermediary.jar https://maven.fabricmc.net/net/fabricmc/intermediary/1.21/intermediary-1.21-v2.jar
+          python3 - <<'EOF'
+          import re, zipfile
+          z = zipfile.ZipFile("intermediary.jar")
+          lines = z.read("mappings/mappings.tiny").decode("utf-8").split("\n")
+          cmap = {}
+          for l in lines:
+              if l.startswith("c\t"):
+                  p = l.split("\t")
+                  cmap[p[1]] = p[2]
+          def fix(d):
+              return re.sub(r"L([^;]+);", lambda m: "L" + cmap.get(m.group(1), m.group(1)) + ";", d)
+          out = ["tiny\t2\t0\tintermediary\tnamed"]
+          for l in lines[1:]:
+              p = l.split("\t")
+              if l.startswith("c\t"):
+                  out.append("c\t%s\t%s" % (p[2], p[2]))
+              elif l.startswith("\tm\t") or l.startswith("\tf\t"):
+                  out.append("\t%s\t%s\t%s\t%s" % (p[1], fix(p[2]), p[4], p[4]))
+          with zipfile.ZipFile("identity-mappings.jar", "w", zipfile.ZIP_DEFLATED) as o:
+              o.writestr("mappings/mappings.tiny", "\n".join(out) + "\n")
+          print("sinif:", len(cmap), "satir:", len(out))
+          EOF
+          sed -i '1s/intermediary/named/' src/main/resources/tera.accesswidener
+      - name: build.gradle yaz
+        run: |
+          cat > build.gradle <<'GRADLE'
+          plugins {
+              id 'fabric-loom' version '1.7-SNAPSHOT'
+              id 'java'
+          }
+
+          group = 'com.deobf.client'
+          version = '1.0.0'
+
+          repositories {
+              mavenCentral()
+              maven { url 'https://maven.fabricmc.net/' }
+              maven { url 'https://repo.spongepowered.org/repository/maven-public/' }
+              maven { url 'https://jitpack.io' }
+          }
+
+          dependencies {
+              minecraft "com.mojang:minecraft:1.21"
+              mappings files("identity-mappings.jar")
+              modImplementation "net.fabricmc:fabric-loader:0.16.9"
+              modImplementation "net.fabricmc.fabric-api:fabric-api:0.102.0+1.21"
+              implementation "io.github.llamalad7:mixinextras-fabric:0.4.1"
+              annotationProcessor "io.github.llamalad7:mixinextras-fabric:0.4.1"
+          }
+
+          loom {
+              accessWidenerPath = file("src/main/resources/tera.accesswidener")
+          }
+
+          java {
+              sourceCompatibility = JavaVersion.VERSION_21
+              targetCompatibility = JavaVersion.VERSION_21
+          }
+
+          tasks.withType(JavaCompile).configureEach {
+              options.encoding = 'UTF-8'
+          }
+          GRADLE
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
