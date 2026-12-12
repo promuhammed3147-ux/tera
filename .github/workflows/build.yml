@@ -14,17 +14,9 @@ jobs:
 
           p = pathlib.Path("src/main/java/meteordevelopment/orbit/EventBus.java")
           s = p.read_text(encoding="utf-8")
-          s = s.replace(
-          """    private boolean isValid(Method method) {
-              // [916 Deobfuscator - License & HWID Check Bypassed]
-              return true;
-          }
-              if (method.getReturnType()""",
-          """    private boolean isValid(Method method) {
-              if (!method.isAnnotationPresent(EventHandler.class)) {
-                  return false;
-              }
-              if (method.getReturnType()""")
+          pat = re.compile(r"//\s*\[916 Deobfuscator[^\n]*\n\s*return true;\s*\}\s*(if \(method\.getReturnType\(\))")
+          s, n = pat.subn(lambda m: "if (!method.isAnnotationPresent(EventHandler.class)) { return false; }\n        " + m.group(1), s)
+          print("EventBus yama sayisi:", n)
           p.write_text(s, encoding="utf-8")
 
           p = pathlib.Path("src/main/java/jako/features/modules/combat/Aura.java")
