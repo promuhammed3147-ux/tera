@@ -5,8 +5,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Zip'i aç
+      - name: Zip'i ac
         run: unzip -n tera_3332_deobf_source.zip
+      - name: Bozuk dosyalari duzelt
+        run: |
+          python3 - <<'EOF'
+          import re, pathlib
+
+          p = pathlib.Path("src/main/java/meteordevelopment/orbit/EventBus.java")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace(
+          """    private boolean isValid(Method method) {
+              // [916 Deobfuscator - License & HWID Check Bypassed]
+              return true;
+          }
+              if (method.getReturnType()""",
+          """    private boolean isValid(Method method) {
+              if (!method.isAnnotationPresent(EventHandler.class)) {
+                  return false;
+              }
+              if (method.getReturnType()""")
+          p.write_text(s, encoding="utf-8")
+
+          p = pathlib.Path("src/main/java/jako/features/modules/combat/Aura.java")
+          s = p.read_text(encoding="utf-8")
+          pat = re.compile(
+              r"(public boolean isActive\(\) \{\n\s*// \[916 Deobfuscator[^\n]*\n\s*return true;\n\s*\}\n)"
+              r".*?(?=\n\s*public class_238 getPredictedBox)", re.S)
+          s, n = pat.subn(r"\1", s)
+          print("Aura yama sayisi:", n)
+          p.write_text(s, encoding="utf-8")
+          EOF
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
