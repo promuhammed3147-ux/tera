@@ -46,6 +46,13 @@ jobs:
           s, n = pat.subn(lambda m: new, s)
           print("ViewModel yama sayisi:", n)
           p.write_text(s, encoding="utf-8")
+
+          p = pathlib.Path("src/main/java/jako/setting/impl/Bind.java")
+          s = p.read_text(encoding="utf-8")
+          pat = re.compile(r"StringConcatFactory\.makeConcatWithConstants<[^>\n]*>\((\w+)\)")
+          s, n = pat.subn(r"String.valueOf(\1)", s)
+          print("Bind yama sayisi:", n)
+          p.write_text(s, encoding="utf-8")
           EOF
       - uses: actions/setup-java@v4
         with:
